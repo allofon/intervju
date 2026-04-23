@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intervju</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1e1e2f, #3a3a6a);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* 🃏 CARD STACK + DEPTH */
+.quiz-container {
+    width: 90%;
+    max-width: 420px;
+    padding: 25px;
+    border-radius: 15px;
+
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+
+    transform: perspective(1000px) rotateX(0deg);
+    transform-origin: center;
+
+    transition: transform 0.45s ease, opacity 0.3s ease;
+}
+
+.card-out {
+    transform: perspective(1000px) rotateX(25deg) translateY(-40px);
+    opacity: 0;
+}
+
+.card-in {
+    transform: perspective(1000px) rotateX(0deg) translateY(0);
+    opacity: 1;
+}
+
+.progress-bar {
+    height: 10px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.progress {
+    height: 100%;
+    width: 0%;
+    background: #00ffcc;
+    transition: width 0.3s;
+}
+
+h2 {
+    font-size: 1.3rem;
+}
+
+.option {
+    background: rgba(255,255,255,0.1);
+    padding: 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.option input {
+    transform: scale(1.2);
+}
+
+.correct {
+    background: #00c853 !important;
+}
+
+.wrong {
+    background: #d50000 !important;
+}
+
+button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #00ffcc;
+    color: black;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+@media (max-width: 500px) {
+    .quiz-container {
+        padding: 18px;
+    }
+
+    h2 {
+        font-size: 1.1rem;
+    }
+
+    .option {
+        padding: 14px;
+        font-size: 0.95rem;
+    }
+
+    button {
+        padding: 16px;
+    }
+}
+
+.option {
+    -webkit-tap-highlight-color: transparent;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="quiz-container">
+    <div class="progress-bar">
+        <div class="progress" id="progress"></div>
+    </div>
+
+    <h2 id="question"></h2>
+    <div id="answers"></div>
+
+    <button onclick="nextQuestion()">Nästa</button>
+</div>
+
+<script>
+
+const quiz = [
+    {
+        question: "När passar det att använda semistrukturerad, ostrukturerad eller fokusgruppintervju som metod?",
+        answers: ["När en vill få statistik",
+        "När en vill säga något om hur många i en viss population som har vissa åsikter",
+        "När en vill fånga det motsägelsefulla och individuella",
+        "När en vill fånga nyanser", "När en vill säga något om generella trender i samhället"],
+        correct: [2, 3]
+    },
+    {
+        question: "Vad kännetecknar semistrukturerade intervjuer?",
+        answers: ["De är snabbare att genomföra än strukturerade intervjuer",
+        "Följdfrågor påverkas av intervjupersonens svar",
+        "Forskaren behöver inte förbereda en intervjuguide",
+        "Forskaren behöver inte ställa alla förberedda frågor",
+        "Begränsad möjlighet till djupgående svar",
+        "De är helt förutsägbara",
+        "Det finns teman och frågor förberedda",],
+        correct: [1, 3, 6]
+    },
+    {
+        question: "Vad kännetecknar strukturerade intervjuer?",
+        answers: ["Frågorna är desamma i alla intervjuer och ställs i samma ordning",
+        "Kräver stor flexibilitet hos intervjuaren",
+        "Intervjusituationen kräver mindre flexibilitet av intervjuaren",
+        "Inga förutbestämda frågor",
+        "De är snabba att genomföra",
+        "Forskaren uppmanar intervjupersonen att berätta om erfarenheter och upplevelser (som handlar om studiens tema)",
+"Frågor kan ändras vid behov",],
+        correct: [0, 2, 4]
+    },
+    {
+        question: "Vad kännetecknar ostrukturerade intervjuer?",
+        answers: ["Forskaren upptäcker nya oväntade teman under intervjuns gång",
+        "De är snabba att genomföra",
+        "De är helt förutsägbara",
+        "Vare sig intervjufrågor eller tematisering är i någon större utsträckning bestämda på förhand",
+        "De kräver stor flexibilitet hos intervjuaren",
+        "Forskaren har stor kontroll över intervjusituationen",
+        "Forskaren får inte läsa på om ämnet för intervjun",
+        "Forskaren utgår från en förutbestämd teori som den testar",],
+        correct: [0, 3, 4]
+    },
+    {
+        question: "Vad kännetecknar fokusgruppintervjuer?",
+        answers: ["Deltagarna får stora möjligheter att reflektera över egna förhållningssätt",
+        "Det är viktigt att diskussionen slutar i en gemensam uppfattning",
+        "Forskarens roll är att fördela ordet",
+        "De bör inte spelas in",
+        "De är snabba att genomföra",
+        "Forskaren förväntas delta aktivt i diskussionen",
+        "De ger nyanserade perspektiv på ett studerat tema",],
+        correct: [0, 2, 6]
+    },
+    {
+        question: "Vad är viktigt att tänka på vid utformandet av en semistrukturerad intervjuguide?",
+        answers: ["Att den är tematiserad",
+        "Att den har max 20 frågor",
+        "Att frågorna ställs i en specifik ordning",
+        "Att den inkluderar frågor om ålder och sysselsättning",],
+        correct: [0]
+    },
+    {
+        question: "Vilken typ av frågor bör du generellt vara försiktig med eller undvika?",
+        answers: ["Följdfrågor",
+        "Komplexa frågor",
+        "Utforskande frågor",
+        "Värderande frågor",
+        "Konkretiserande frågor",
+        "Frågor som börjar med ”berätta…”",
+        "Två frågor i en",],
+        correct: [1, 3, 6]
+    },
+    {
+        question: "Vad räknas i sig självt som personuppgift?",
+        answers: ["Intressen",
+        "Röst vid ljudupptagning",
+        "IP-nummer",
+        "Kostpreferenser",
+        "Information om husdjur",],
+        correct: [1, 2]
+    },
+    
+    {
+        question: "Vad ska du försäkra dig om vid intervjuer med barn?",
+        answers: ["Att du har samtliga vårdnadshavares godkännande",
+        "Att påminna om att intervjun är frivillig om barnet verkar ovilligt",
+        "Att barnet intervjuas med vänner",
+        "Att intervjun inte krockar med skolarbete",
+        "Att du ställer samma fråga flera gånger men på olika sätt",],
+        correct: [0, 1]
+    },
+    {
+        question: "Vad måste du göra innan du får behandla personuppgifter som en del av dina studier (tex vid intervjuer för en inlämningsuppgift)?",
+        answers: ["Genomföra en etikprövning",
+        "Kontakta registrator på Högskolan i Borås",
+        "Kontakta Integritetsskyddsmyndigheten",
+        "Få samtycke av de vars personuppgifter berörs",],
+        correct: [3]
+    },
+    {
+        question: "Vad av följande räknas i sig självt som känsliga personuppgifter?",
+        answers: ["Ålder",
+        "Hälsa",
+        "Fritidsintressen",
+        "Inkomst",
+        "Matpreferenser",
+        "Sexuell läggning",
+        "Utbildning",
+        "Religiös övertygelse"],
+        correct: [1, 3, 5, 7]
+    },
+    {
+        question: "Vilka av följande frågor får forskare (och studenter) inte ställa till en intervjuperson utan godkänd etikprövning?",
+        answers: ["Vilken utbildningsnivå har du?",
+        "Är du med i facket? (Vilket?)",
+        "Är du låg-, medel- eller höginkomsttagare?",
+        "Vilket politiskt parti röstade du på i senaste valet?",],
+        correct: [1, 3]
+    },
+    {
+        question: "Var får du som student vid Högskolan i Borås förvara ljudinspelningen från en intervju?",
+        answers: ["I privat molntjänst",
+        "På mailen",
+        "Högskolans Microsoft one drive",
+        "På hårddisk i hemmet",],
+        correct: [1, 3]
+    },
+    {
+        question: "Hur länge ska du som student vid Högskolan i Borås spara personuppgifter efter att du genomfört en studie?",
+        answers: ["Två år",
+        "Tio år",
+        "Fem år",
+        "Tills du fått godkänt på ditt arbete",],
+        correct: [3]
+    },
+];
+
+let currentQuestion = 0;
+let score = 0;
+let maxScore = 0;
+
+quiz.forEach(q => {
+    maxScore += q.correct.length;
+});
+
+function loadQuestion() {
+    const q = quiz[currentQuestion];
+    document.getElementById("question").innerText = q.question;
+
+    const answersDiv = document.getElementById("answers");
+    answersDiv.innerHTML = "";
+
+    q.answers.forEach((answer, index) => {
+        const label = document.createElement("label");
+        label.classList.add("option");
+
+        label.innerHTML = `
+            <input type="checkbox" value="${index}">
+            ${answer}
+        `;
+
+        answersDiv.appendChild(label);
+    });
+
+    updateProgress();
+}
+
+/* 🎮 CARD TRANSITION (STACK EFFECT) */
+function cardTransition(callback) {
+    const box = document.querySelector(".quiz-container");
+
+    box.classList.remove("card-in");
+    box.classList.add("card-out");
+
+    setTimeout(() => {
+        callback();
+
+        box.classList.remove("card-out");
+        box.classList.add("card-in");
+    }, 200);
+}
+
+function nextQuestion() {
+
+    const q = quiz[currentQuestion];
+    const checkboxes = document.querySelectorAll("input[type='checkbox']");
+
+    let selected = [];
+
+    checkboxes.forEach(cb => {
+        if (cb.checked) {
+            selected.push(parseInt(cb.value));
+        }
+    });
+
+    if (selected.length === 0) {
+        alert("Välj minst ett svar!");
+        return;
+    }
+
+    // Poäng
+    selected.forEach(i => {
+        if (q.correct.includes(i)) {
+            score++;
+        } else {
+            score--;
+        }
+    });
+
+    // Visuell feedback
+    checkboxes.forEach(cb => {
+        const parent = cb.parentElement;
+        const index = parseInt(cb.value);
+
+        if (q.correct.includes(index)) {
+            parent.classList.add("correct");
+        } else if (cb.checked) {
+            parent.classList.add("wrong");
+        }
+    });
+
+    /* 🃏 BYT KORT MED DEPTH EFFECT */
+    cardTransition(() => {
+        currentQuestion++;
+
+        if (currentQuestion < quiz.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    });
+}
+
+function updateProgress() {
+    const progress = document.getElementById("progress");
+    progress.style.width = (currentQuestion / quiz.length) * 100 + "%";
+}
+
+function showResult() {
+
+    document.querySelector(".quiz-container").innerHTML = `
+        <h2>🎉 Resultat</h2>
+        <p>Du fick <strong>${score} / ${maxScore}</strong> poäng</p>
+        <button onclick="location.reload()">Spela igen</button>
+    `;
+}
+
+/* start animation state */
+document.querySelector(".quiz-container").classList.add("card-in");
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
